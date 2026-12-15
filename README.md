@@ -1,5 +1,8 @@
 # AICOSTCALC
 AI Cost Calculator
+
+https://sites.google.com/view/aicostcalculator/full-page-embed?authuser=1
+
 An interactive, real-time AI Cost Calculator web application featuring model presets, custom pricing controls, token payload modeling with prompt caching, hybrid model routing, preset scenarios, and live cost visualizations.
 
 Key Features Included:
