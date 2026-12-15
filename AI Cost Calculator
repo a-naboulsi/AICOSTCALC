@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Cost & Token Economics Calculator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e32',
+                            900: '#0f172a',
+                            950: '#090d16',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Range Slider Styling for Dark Mode Developer Aesthetic */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #1e293b;
+            border-radius: 999px;
+            border: 1px solid #334155;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #6366f1;
+            border: 2px solid #e0e7ff;
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(99, 102, 241, 0.5);
+            transition: transform 0.1s ease, background-color 0.15s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            background: #818cf8;
+        }
+        input[type=range]:focus {
+            outline: none;
+        }
+        /* Hide number input arrows */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-200 font-sans antialiased selection:bg-indigo-500/30 selection:text-indigo-200 min-h-screen flex flex-col">
+
+    <!-- Top Navigation & Scenario Presets Bar -->
+    <header class="sticky top-0 z-30 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <!-- Brand Title -->
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                        <i data-lucide="calculator" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-lg font-bold tracking-tight text-white">LLM Token Economics</h1>
+                            <span class="px-2 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 rounded-full">2026 Rates</span>
+                        </div>
+                        <p class="text-xs text-slate-400">Production AI Infrastructure & API Cost Estimator</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Preset Scenarios & Export Action -->
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-medium text-slate-400 mr-1 hidden sm:inline">Presets:</span>
+                <button onclick="applyPreset('support')" id="preset-support" class="preset-btn px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-800 bg-slate-900/80 hover:bg-slate-800 text-slate-300 transition flex items-center gap-1.5">
+                    <i data-lucide="message-square" class="w-3.5 h-3.5 text-emerald-400"></i> Support Bot
+                </button>
+                <button onclick="applyPreset('rag')" id="preset-rag" class="preset-btn px-3 py-1.5 text-xs font-medium rounded-lg border border-indigo-500/50 bg-indigo-500/15 text-indigo-200 transition flex items-center gap-1.5">
+                    <i data-lucide="database" class="w-3.5 h-3.5 text-indigo-400"></i> RAG Assistant
+                </button>
+                <button onclick="applyPreset('agent')" id="preset-agent" class="preset-btn px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-800 bg-slate-900/80 hover:bg-slate-800 text-slate-300 transition flex items-center gap-1.5">
+                    <i data-lucide="cpu" class="w-3.5 h-3.5 text-purple-400"></i> Coding Agent
+                </button>
+                <button onclick="applyPreset('classification')" id="preset-classification" class="preset-btn px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-800 bg-slate-900/80 hover:bg-slate-800 text-slate-300 transition flex items-center gap-1.5">
+                    <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-400"></i> High-Vol Batch
+                </button>
+                
+                <div class="h-5 w-px bg-slate-800 mx-1 hidden sm:block"></div>
+                
+                <button onclick="copyEstimate()" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/20 transition flex items-center gap-1.5">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                    <span id="copyBtnText">Copy Estimate</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Notification Banner (Replaces alert()) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 border border-emerald-500/40 text-emerald-200 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3">
+            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400"></i>
+            <span id="toastMessage" class="text-sm font-medium">Estimate copied to clipboard!</span>
+        </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- LEFT COLUMN: Configuration Controls (7 cols on lg) -->
+            <div class="lg:col-span-7 space-y-6">
+
+                <!-- 1. MODEL SELECTION & PRICING -->
+                <section class="bg-slate-900/70 border border-slate-800/90 rounded-2xl p-5 shadow-xl">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div class="flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-md bg-indigo-500/20 text-indigo-400 font-mono text-xs font-bold flex items-center justify-center">1</span>
+                            <h2 class="text-base font-semibold text-white">Model Selection & Rates</h2>
+                        </div>
+                        
+                        <!-- Custom Pricing Toggle -->
+                        <label class="inline-flex items-center cursor-pointer gap-2">
+                            <span class="text-xs font-medium text-slate-400">Custom Pricing</span>
+                            <input type="checkbox" id="customPricingToggle" class="sr-only peer" onchange="toggleCustomPricing()">
+                            <div class="relative w-9 h-5 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-slate-300 after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
+                        </label>
+                    </div>
+
+                    <!-- Primary Model Dropdown -->
+                    <div class="space-y-4">
+                        <div>
+                            <label for="modelSelect" class="block text-xs font-medium text-slate-400 mb-1.5">Primary LLM Model</label>
+                            <select id="modelSelect" onchange="handleModelChange()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition">
+                                <optgroup label="Economy / Flash Tier">
+                                    <option value="gpt-6-luna">GPT-6 Luna ($0.15 In / $0.03 Cache / $0.60 Out)</option>
+                                    <option value="deepseek-v4-flash">DeepSeek V4 Flash ($0.10 In / $0.015 Cache / $0.28 Out)</option>
+                                    <option value="gemini-3-flash">Gemini 3 Flash ($0.25 In / $0.05 Cache / $1.50 Out)</option>
+                                </optgroup>
+                                <optgroup label="Balanced / Mid-Tier">
+                                    <option value="gpt-6-sol" selected>GPT-6 Sol ($2.00 In / $0.40 Cache / $10.00 Out)</option>
+                                    <option value="claude-sonnet-5">Claude Sonnet 5 ($2.50 In / $0.25 Cache / $12.00 Out)</option>
+                                    <option value="gemini-3.1-pro">Gemini 3.1 Pro ($2.00 In / $0.35 Cache / $10.50 Out)</option>
+                                </optgroup>
+                                <optgroup label="Frontier / Reasoning Tier">
+                                    <option value="claude-opus-5.5">Claude Opus 5.5 ($12.00 In / $1.20 Cache / $60.00 Out)</option>
+                                    <option value="gpt-5.5-pro">GPT-5.5 Pro ($15.00 In / $3.00 Cache / $90.00 Out)</option>
+                                </optgroup>
+                            </select>
+                        </div>
+
+                        <!-- Rate Display / Custom Inputs (Per 1M Tokens) -->
+                        <div class="grid grid-cols-3 gap-3 bg-slate-950/70 p-3.5 rounded-xl border border-slate-800/80">
+                            <div>
+                                <label class="block text-[11px] font-medium text-slate-400 mb-1">Input ($ / 1M)</label>
+                                <div class="relative">
+                                    <span class="absolute left-2.5 top-2 text-xs font-mono text-slate-500">$</span>
+                                    <input type="number" id="rateInput" step="0.01" min="0" value="2.00" readonly oninput="recalculate()" class="w-full bg-slate-900/50 border border-slate-800 rounded-lg pl-6 pr-2 py-1.5 text-sm font-mono text-slate-200 focus:border-indigo-500 outline-none transition">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-medium text-slate-400 mb-1">Cached In ($ / 1M)</label>
+                                <div class="relative">
+                                    <span class="absolute left-2.5 top-2 text-xs font-mono text-slate-500">$</span>
+                                    <input type="number" id="rateCached" step="0.005" min="0" value="0.40" readonly oninput="recalculate()" class="w-full bg-slate-900/50 border border-slate-800 rounded-lg pl-6 pr-2 py-1.5 text-sm font-mono text-emerald-400 focus:border-indigo-500 outline-none transition">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-medium text-slate-400 mb-1">Output ($ / 1M)</label>
+                                <div class="relative">
+                                    <span class="absolute left-2.5 top-2 text-xs font-mono text-slate-500">$</span>
+                                    <input type="number" id="rateOutput" step="0.05" min="0" value="10.00" readonly oninput="recalculate()" class="w-full bg-slate-900/50 border border-slate-800 rounded-lg pl-6 pr-2 py-1.5 text-sm font-mono text-purple-300 focus:border-indigo-500 outline-none transition">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Hybrid Model Routing Split -->
+                        <div class="pt-2 border-t border-slate-800/80">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <span class="text-sm font-medium text-slate-200 flex items-center gap-1.5">
+                                        <i data-lucide="git-branch" class="w-4 h-4 text-indigo-400"></i>
+                                        Hybrid Model Routing
+                                    </span>
+                                    <p class="text-xs text-slate-400">Offload simpler queries to an Economy model to reduce spend</p>
+                                </div>
+                                <label class="inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" id="routingToggle" class="sr-only peer" onchange="toggleRouting()">
+                                    <div class="relative w-10 h-5 bg-slate-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-slate-300 after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+                                </label>
+                            </div>
+
+                            <div id="routingPanel" class="hidden mt-3.5 p-3.5 bg-slate-950/80 border border-emerald-500/20 rounded-xl space-y-3">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                    <label class="text-xs font-medium text-slate-300">Fallback Economy Model:</label>
+                                    <select id="routingModelSelect" onchange="recalculate()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none focus:border-emerald-500">
+                                        <option value="deepseek-v4-flash">DeepSeek V4 Flash ($0.10 / $0.28)</option>
+                                        <option value="gpt-6-luna" selected>GPT-6 Luna ($0.15 / $0.60)</option>
+                                        <option value="gemini-3-flash">Gemini 3 Flash ($0.25 / $1.50)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-xs mb-1">
+                                        <span class="text-emerald-400 font-medium">Routed to Economy: <span id="routingPctLabel" class="font-mono font-bold">70%</span></span>
+                                        <span class="text-indigo-300 font-medium">Primary Model: <span id="primaryPctLabel" class="font-mono font-bold">30%</span></span>
+                                    </div>
+                                    <input type="range" id="routingSlider" min="0" max="95" step="5" value="70" oninput="syncRoutingSlider()" class="w-full">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. TRAFFIC & VOLUME CONTROLS -->
+                <section class="bg-slate-900/70 border border-slate-800/90 rounded-2xl p-5 shadow-xl">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div class="flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-md bg-indigo-500/20 text-indigo-400 font-mono text-xs font-bold flex items-center justify-center">2</span>
+                            <h2 class="text-base font-semibold text-white">Traffic & Volume Architecture</h2>
+                        </div>
+
+                        <!-- MAU vs Direct API Calls Mode Switch -->
+                        <div class="inline-flex rounded-lg bg-slate-950 p-0.5 border border-slate-800">
+                            <button type="button" id="modeMauBtn" onclick="setTrafficMode('mau')" class="px-2.5 py-1 text-xs font-medium rounded-md bg-indigo-600 text-white transition">MAU Based</button>
+                            <button type="button" id="modeDirectBtn" onclick="setTrafficMode('direct')" class="px-2.5 py-1 text-xs font-medium rounded-md text-slate-400 hover:text-white transition">Direct API Calls</button>
+                        </div>
+                    </div>
+
+                    <div class="space-y-5">
+                        <!-- MAU Mode Inputs -->
+                        <div id="mauControls" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="bg-slate-950/60 p-3.5 rounded-xl border border-slate-800/80">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label class="text-xs font-medium text-slate-300">Monthly Active Users</label>
+                                    <input type="number" id="mauInput" value="25000" min="1" max="10000000" oninput="syncInputToSlider('mauInput', 'mauSlider', 500000)" class="w-24 bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-right font-mono text-xs text-white focus:border-indigo-500 outline-none">
+                                </div>
+                                <input type="range" id="mauSlider" min="100" max="500000" step="100" value="25000" oninput="syncSliderToInput('mauSlider', 'mauInput')" class="w-full">
+                            </div>
+
+                            <div class="bg-slate-950/60 p-3.5 rounded-xl border border-slate-800/80">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label class="text-xs font-medium text-slate-300">Requests / User / Mo</label>
+                                    <input type="number" id="reqPerUserInput" value="40" min="1" max="10000" oninput="syncInputToSlider('reqPerUserInput', 'reqPerUserSlider', 500)" class="w-20 bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-right font-mono text-xs text-white focus:border-indigo-500 outline-none">
+                                </div>
+                                <input type="range" id="reqPerUserSlider" min="1" max="500" step="1" value="40" oninput="syncSliderToInput('reqPerUserSlider', 'reqPerUserInput')" class="w-full">
+                            </div>
+                        </div>
+
+                        <!-- Direct API Calls Input -->
+                        <div id="directControls" class="hidden bg-slate-950/60 p-3.5 rounded-xl border border-slate-800/80">
+                            <div class="flex justify-between items-center mb-1.5">
+                                <label class="text-xs font-medium text-slate-300">Total Monthly User Requests</label>
+                                <input type="number" id="directCallsInput" value="1000000" min="1" max="1000000000" oninput="syncInputToSlider('directCallsInput', 'directCallsSlider', 20000000)" class="w-32 bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-right font-mono text-xs text-white focus:border-indigo-500 outline-none">
+                            </div>
+                            <input type="range" id="directCallsSlider" min="1000" max="20000000" step="10000" value="1000000" oninput="syncSliderToInput('directCallsSlider', 'directCallsInput')" class="w-full">
+                        </div>
+
+                        <!-- Agentic Multiplier & Retry Buffer -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="bg-slate-950/60 p-3.5 rounded-xl border border-slate-800/80">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label class="text-xs font-medium text-slate-300" title="Number of LLM API calls triggered per user action">Agentic Calls / Action</label>
+                                    <span class="font-mono text-xs font-semibold text-indigo-400"><span id="agentMultiplierVal">2</span>x</span>
+                                </div>
+                                <input type="range" id="agentMultiplierSlider" min="1" max="10" step="1" value="2" oninput="document.getElementById('agentMultiplierVal').textContent = this.value; recalculate();" class="w-full">
+                                <p class="text-[11px] text-slate-500 mt-1">1x = Single turn; 3–10x = Multi-step RAG/Agents</p>
+                            </div>
+
+                            <div class="bg-slate-950/60 p-3.5 rounded-xl border border-slate-800/80">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label class="text-xs font-medium text-slate-300">Retry & Overhead Buffer</label>
+                                    <span class="font-mono text-xs font-semibold text-amber-400"><span id="retryBufferVal">3</span>%</span>
+                                </div>
+                                <input type="range" id="retryBufferSlider" min="0" max="20" step="1" value="3" oninput="document.getElementById('retryBufferVal').textContent = this.value; recalculate();" class="w-full">
+                                <p class="text-[11px] text-slate-500 mt-1">Accounts for rate-limit retries & JSON repairs</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. TOKEN PAYLOAD CONTROLS -->
+                <section class="bg-slate-900/70 border border-slate-800/90 rounded-2xl p-5 shadow-xl">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div class="flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-md bg-indigo-500/20 text-indigo-400 font-mono text-xs font-bold flex items-center justify-center">3</span>
+                            <h2 class="text-base font-semibold text-white">Token Payload per LLM Call</h2>
+                        </div>
+
+                        <!-- Word-to-Token Converter Toggle -->
+                        <button type="button" onclick="toggleWordHelper()" class="text-xs font-medium text-indigo-400 hover:text-indigo-300 flex items-center gap-1 bg-indigo-500/10 px-2.5 py-1 rounded-lg border border-indigo-500/20 transition">
+                            <i data-lucide="type" class="w-3.5 h-3.5"></i> Word → Token Helper
+                        </button>
+                    </div>
+
+                    <!-- Collapsible Word-to-Token Converter -->
+                    <div id="wordHelperPanel" class="hidden mb-4 p-3.5 bg-indigo-950/30 border border-indigo-500/30 rounded-xl">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex-1">
+                                <label class="block text-xs font-medium text-indigo-200 mb-1">Estimate Tokens from Word Count (~1.33 tokens/word)</label>
+                                <div class="flex items-center gap-2">
+                                    <input type="number" id="wordCountInput" placeholder="Enter words (e.g. 750)" oninput="convertWordsToTokens()" class="w-40 bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs font-mono text-white outline-none focus:border-indigo-400">
+                                    <span class="text-xs text-slate-400">=</span>
+                                    <span id="convertedTokensDisplay" class="font-mono text-sm font-bold text-indigo-300">0 tokens</span>
+                                </div>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <button type="button" onclick="applyConvertedTokens('sysTokens')" class="px-2.5 py-1.5 text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg transition">Set System</button>
+                                <button type="button" onclick="applyConvertedTokens('userTokens')" class="px-2.5 py-1.5 text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg transition">Set Prompt</button>
+                                <button type="button" onclick="applyConvertedTokens('outTokens')" class="px-2.5 py-1.5 text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg transition">Set Output</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <!-- System Prompt & RAG Context -->
+                        <div class="bg-slate-950/60 p-3.5 rounded-xl border border-slate-800/80">
+                            <div class="flex justify-between items-center mb-1.5">
+                                <div>
+                                    <label class="text-xs font-medium text-slate-200">System Prompt & RAG Context Tokens</label>
+                                    <span class="block text-[11px] text-slate-500">Static instructions, tool schemas & retrieved chunks</span>
+                                </div>
+                                <input type="number" id="sysTokensInput" value="3500" min="0" max="200000" oninput="syncInputToSlider('sysTokensInput', 'sysTokensSlider', 32000)" class="w-24 bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-right font-mono text-xs text-white focus:border-indigo-500 outline-none">
+                            </div>
+                            <input type="range" id="sysTokensSlider" min="0" max="32000" step="100" value="3500" oninput="syncSliderToInput('sysTokensSlider', 'sysTokensInput')" class="w-full">
+                        </div>
+
+                        <!-- Prompt Caching Hit Rate -->
+                        <div class="bg-slate-950/60 p-3.5 rounded-xl border border-emerald-500/20">
+                            <div class="flex justify-between items-center mb-1.5">
+                                <div>
+                                    <label class="text-xs font-medium text-emerald-300 flex items-center gap-1.5">
+                                        <i data-lucide="layers" class="w-3.5 h-3.5"></i> Prompt Caching Hit Rate
+                                    </label>
+                                    <span class="block text-[11px] text-slate-400">Applies cached token rate to System/RAG context</span>
+                                </div>
+                                <span class="font-mono text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/30"><span id="cacheHitVal">80</span>%</span>
+                            </div>
+                            <input type="range" id="cacheHitSlider" min="0" max="95" step="5" value="80" oninput="document.getElementById('cacheHitVal').textContent = this.value; recalculate();" class="w-full">
+                        </div>
+
+                        <!-- User Prompt & Output & Reasoning Grid -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <!-- User Prompt -->
+                            <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label class="text-xs font-medium text-slate-300">User Prompt</label>
+                                    <input type="number" id="userTokensInput" value="250" min="1" max="100000" oninput="syncInputToSlider('userTokensInput', 'userTokensSlider', 4000)" class="w-16 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-right font-mono text-xs text-white outline-none">
+                                </div>
+                                <input type="range" id="userTokensSlider" min="10" max="4000" step="10" value="250" oninput="syncSliderToInput('userTokensSlider', 'userTokensInput')" class="w-full">
+                            </div>
+
+                            <!-- Completion Output -->
+                            <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label class="text-xs font-medium text-slate-300">Completion Out</label>
+                                    <input type="number" id="outTokensInput" value="450" min="1" max="100000" oninput="syncInputToSlider('outTokensInput', 'outTokensSlider', 4000)" class="w-16 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-right font-mono text-xs text-purple-300 outline-none">
+                                </div>
+                                <input type="range" id="outTokensSlider" min="10" max="4000" step="10" value="450" oninput="syncSliderToInput('outTokensSlider', 'outTokensInput')" class="w-full">
+                            </div>
+
+                            <!-- Reasoning / Thinking Tokens -->
+                            <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label class="text-xs font-medium text-slate-300" title="Billed at Output token rates">Thinking Tokens</label>
+                                    <input type="number" id="thinkTokensInput" value="0" min="0" max="100000" oninput="syncInputToSlider('thinkTokensInput', 'thinkTokensSlider', 8000)" class="w-16 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-right font-mono text-xs text-amber-300 outline-none">
+                                </div>
+                                <input type="range" id="thinkTokensSlider" min="0" max="8000" step="100" value="0" oninput="syncSliderToInput('thinkTokensSlider', 'thinkTokensInput')" class="w-full">
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- RIGHT COLUMN: Real-Time Dashboard & Visualizations (5 cols on lg) -->
+            <div class="lg:col-span-5 space-y-6 lg:sticky lg:top-20">
+                
+                <!-- Primary KPI Summary Cards -->
+                <section class="bg-gradient-to-b from-slate-900 to-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-2xl">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400">Projected Spend</h2>
+                        <span id="routingBadge" class="hidden px-2 py-0.5 text-[10px] font-mono font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 rounded-full">Hybrid Routing Active</span>
+                    </div>
+
+                    <!-- Hero Monthly Cost Card -->
+                    <div class="bg-slate-950 border border-indigo-500/30 rounded-xl p-4 mb-4 relative overflow-hidden">
+                        <div class="absolute -right-6 -top-6 w-24 h-24 bg-indigo-500/10 rounded-full blur-xl pointer-events-none"></div>
+                        <div class="flex items-baseline justify-between">
+                            <span class="text-xs font-medium text-slate-400">Estimated Monthly Cost</span>
+                            <span id="monthlySavingsTag" class="hidden text-[11px] font-mono text-emerald-400"></span>
+                        </div>
+                        <div id="monthlyCostDisplay" class="text-3xl sm:text-4xl font-bold font-mono text-white tracking-tight mt-1">$0.00</div>
+                        <div class="mt-2 pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+                            <span>Total Billable Calls: <strong id="totalCallsDisplay" class="font-mono text-slate-200">0</strong>/mo</span>
+                            <span>Total Tokens: <strong id="totalTokensDisplay" class="font-mono text-slate-200">0M</strong></span>
+                        </div>
+                    </div>
+
+                    <!-- Secondary Metric Grid -->
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="bg-slate-950/80 border border-slate-800/80 rounded-xl p-3">
+                            <span class="block text-[11px] text-slate-400">Per User Action</span>
+                            <span id="perActionCostDisplay" class="block font-mono text-sm sm:text-base font-bold text-indigo-300 mt-0.5">$0.0000</span>
+                        </div>
+                        <div class="bg-slate-950/80 border border-slate-800/80 rounded-xl p-3">
+                            <span class="block text-[11px] text-slate-400">Daily Run Rate</span>
+                            <span id="dailyCostDisplay" class="block font-mono text-sm sm:text-base font-bold text-slate-200 mt-0.5">$0.00</span>
+                        </div>
+                        <div class="bg-slate-950/80 border border-slate-800/80 rounded-xl p-3">
+                            <span class="block text-[11px] text-slate-400">Annualized</span>
+                            <span id="annualCostDisplay" class="block font-mono text-sm sm:text-base font-bold text-slate-200 mt-0.5">$0</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Cost Composition Breakdown -->
+                <section class="bg-slate-900/70 border border-slate-800/90 rounded-2xl p-5 shadow-xl">
+                    <h3 class="text-sm font-semibold text-white mb-3">Monthly Cost Breakdown</h3>
+                    
+                    <!-- Stacked Horizontal Bar -->
+                    <div class="w-full h-4 bg-slate-950 rounded-full overflow-hidden flex border border-slate-800 mb-4">
+                        <div id="barUncached" style="width: 25%" class="bg-sky-500 transition-all duration-300" title="Uncached Input"></div>
+                        <div id="barCached" style="width: 15%" class="bg-emerald-500 transition-all duration-300" title="Cached Input"></div>
+                        <div id="barOutput" style="width: 45%" class="bg-purple-500 transition-all duration-300" title="Completion Output"></div>
+                        <div id="barThinking" style="width: 15%" class="bg-amber-500 transition-all duration-300" title="Reasoning / Thinking"></div>
+                    </div>
+
+                    <!-- Detailed Legend Rows -->
+                    <div class="space-y-2.5 text-xs">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-sm bg-sky-500"></span>
+                                <span class="text-slate-300">Uncached Input</span>
+                                <span id="pctUncached" class="text-slate-500 font-mono">(0%)</span>
+                            </div>
+                            <span id="costUncached" class="font-mono font-medium text-slate-200">$0.00</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>
+                                <span class="text-slate-300">Cached Input</span>
+                                <span id="pctCached" class="text-slate-500 font-mono">(0%)</span>
+                            </div>
+                            <span id="costCached" class="font-mono font-medium text-emerald-400">$0.00</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-sm bg-purple-500"></span>
+                                <span class="text-slate-300">Completion Output</span>
+                                <span id="pctOutput" class="text-slate-500 font-mono">(0%)</span>
+                            </div>
+                            <span id="costOutput" class="font-mono font-medium text-purple-300">$0.00</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-sm bg-amber-500"></span>
+                                <span class="text-slate-300">Reasoning / Thinking</span>
+                                <span id="pctThinking" class="text-slate-500 font-mono">(0%)</span>
+                            </div>
+                            <span id="costThinking" class="font-mono font-medium text-amber-300">$0.00</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Cross-Model Comparison Chart -->
+                <section class="bg-slate-900/70 border border-slate-800/90 rounded-2xl p-5 shadow-xl">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <h3 class="text-sm font-semibold text-white">Model Benchmark Comparison</h3>
+                            <p class="text-[11px] text-slate-400">Same token workload across all models (100% single model)</p>
+                        </div>
+                    </div>
+
+                    <div id="comparisonList" class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                        <!-- Dynamically populated by JS -->
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // =========================================================================
+        // 1. MODEL PRICING DATABASE (Late 2026 Reference Rates per 1M Tokens)
+        // =========================================================================
+        const MODELS = {
+            'deepseek-v4-flash': { name: 'DeepSeek V4 Flash', tier: 'Economy', input: 0.10, cached: 0.015, output: 0.28 },
+            'gpt-6-luna':        { name: 'GPT-6 Luna',        tier: 'Economy', input: 0.15, cached: 0.03,  output: 0.60 },
+            'gemini-3-flash':    { name: 'Gemini 3 Flash',    tier: 'Economy', input: 0.25, cached: 0.05,  output: 1.50 },
+            'gpt-6-sol':         { name: 'GPT-6 Sol',         tier: 'Balanced', input: 2.00, cached: 0.40, output: 10.00 },
+            'gemini-3.1-pro':    { name: 'Gemini 3.1 Pro',    tier: 'Balanced', input: 2.00, cached: 0.35, output: 10.50 },
+            'claude-sonnet-5':   { name: 'Claude Sonnet 5',   tier: 'Balanced', input: 2.50, cached: 0.25, output: 12.00 },
+            'claude-opus-5.5':   { name: 'Claude Opus 5.5',   tier: 'Frontier', input: 12.00, cached: 1.20, output: 60.00 },
+            'gpt-5.5-pro':       { name: 'GPT-5.5 Pro',       tier: 'Frontier', input: 15.00, cached: 3.00, output: 90.00 }
+        };
+
+        // Application State
+        let trafficMode = 'mau'; // 'mau' or 'direct'
+        let lastConvertedTokens = 0;
+
+        // =========================================================================
+        // 2. PRESET WORKLOAD SCENARIOS
+        // =========================================================================
+        const PRESETS = {
+            support: {
+                model: 'gpt-6-luna',
+                trafficMode: 'mau',
+                mau: 50000,
+                reqPerUser: 15,
+                agentMultiplier: 1,
+                retryBuffer: 2,
+                sysTokens: 1200,
+                cacheHit: 85,
+                userTokens: 120,
+                outTokens: 250,
+                thinkTokens: 0,
+                routing: false
+            },
+            rag: {
+                model: 'gpt-6-sol',
+                trafficMode: 'mau',
+                mau: 25000,
+                reqPerUser: 40,
+                agentMultiplier: 2,
+                retryBuffer: 3,
+                sysTokens: 3500,
+                cacheHit: 80,
+                userTokens: 250,
+                outTokens: 450,
+                thinkTokens: 0,
+                routing: false
+            },
+            agent: {
+                model: 'claude-sonnet-5',
+                trafficMode: 'mau',
+                mau: 5000,
+                reqPerUser: 60,
+                agentMultiplier: 6,
+                retryBuffer: 5,
+                sysTokens: 8000,
+                cacheHit: 75,
+                userTokens: 600,
+                outTokens: 1200,
+                thinkTokens: 1500,
+                routing: true,
+                routingPct: 40
+            },
+            classification: {
+                model: 'deepseek-v4-flash',
+                trafficMode: 'direct',
+                directCalls: 15000000,
+                agentMultiplier: 1,
+                retryBuffer: 2,
+                sysTokens: 600,
+                cacheHit: 90,
+                userTokens: 400,
+                outTokens: 50,
+                thinkTokens: 0,
+                routing: false
+            }
+        };
+
+        function applyPreset(key) {
+            const p = PRESETS[key];
+            if (!p) return;
+
+            // Update preset button active styling
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.classList.remove('border-indigo-500/50', 'bg-indigo-500/15', 'text-indigo-200');
+                btn.classList.add('border-slate-800', 'bg-slate-900/80', 'text-slate-300');
+            });
+            const activeBtn = document.getElementById(`preset-${key}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('border-slate-800', 'bg-slate-900/80', 'text-slate-300');
+                activeBtn.classList.add('border-indigo-500/50', 'bg-indigo-500/15', 'text-indigo-200');
+            }
+
+            // Reset custom pricing if active
+            const customToggle = document.getElementById('customPricingToggle');
+            if (customToggle.checked) {
+                customToggle.checked = false;
+                toggleCustomPricing();
+            }
+
+            // Set Model
+            document.getElementById('modelSelect').value = p.model;
+            handleModelChange();
+
+            // Set Traffic
+            setTrafficMode(p.trafficMode);
+            if (p.trafficMode === 'mau') {
+                setFieldAndSlider('mauInput', 'mauSlider', p.mau);
+                setFieldAndSlider('reqPerUserInput', 'reqPerUserSlider', p.reqPerUser);
+            } else {
+                setFieldAndSlider('directCallsInput', 'directCallsSlider', p.directCalls);
+            }
+
+            document.getElementById('agentMultiplierSlider').value = p.agentMultiplier;
+            document.getElementById('agentMultiplierVal').textContent = p.agentMultiplier;
+
+            document.getElementById('retryBufferSlider').value = p.retryBuffer;
+            document.getElementById('retryBufferVal').textContent = p.retryBuffer;
+
+            // Set Tokens
+            setFieldAndSlider('sysTokensInput', 'sysTokensSlider', p.sysTokens);
+            document.getElementById('cacheHitSlider').value = p.cacheHit;
+            document.getElementById('cacheHitVal').textContent = p.cacheHit;
+
+            setFieldAndSlider('userTokensInput', 'userTokensSlider', p.userTokens);
+            setFieldAndSlider('outTokensInput', 'outTokensSlider', p.outTokens);
+            setFieldAndSlider('thinkTokensInput', 'thinkTokensSlider', p.thinkTokens);
+
+            // Set Routing
+            const routingToggle = document.getElementById('routingToggle');
+            routingToggle.checked = !!p.routing;
+            if (p.routing && p.routingPct) {
+                document.getElementById('routingSlider').value = p.routingPct;
+                syncRoutingSlider();
+            }
+            toggleRouting();
+
+            recalculate();
+        }
+
+        // =========================================================================
+        // 3. UI SYNC & INTERACTION HANDLERS
+        // =========================================================================
+        function setFieldAndSlider(inputId, sliderId, val) {
+            document.getElementById(inputId).value = val;
+            const slider = document.getElementById(sliderId);
+            slider.value = Math.min(val, parseFloat(slider.max));
+        }
+
+        function syncSliderToInput(sliderId, inputId) {
+            document.getElementById(inputId).value = document.getElementById(sliderId).value;
+            recalculate();
+        }
+
+        function syncInputToSlider(inputId, sliderId, maxSlider) {
+            let val = parseFloat(document.getElementById(inputId).value) || 0;
+            if (val < 0) val = 0;
+            document.getElementById(sliderId).value = Math.min(val, maxSlider);
+            recalculate();
+        }
+
+        function handleModelChange() {
+            const isCustom = document.getElementById('customPricingToggle').checked;
+            if (!isCustom) {
+                const modelKey = document.getElementById('modelSelect').value;
+                const m = MODELS[modelKey];
+                document.getElementById('rateInput').value = m.input.toFixed(2);
+                document.getElementById('rateCached').value = m.cached.toFixed(3);
+                document.getElementById('rateOutput').value = m.output.toFixed(2);
+            }
+            recalculate();
+        }
+
+        function toggleCustomPricing() {
+            const isCustom = document.getElementById('customPricingToggle').checked;
+            const fields = ['rateInput', 'rateCached', 'rateOutput'];
+            fields.forEach(id => {
+                const el = document.getElementById(id);
+                el.readOnly = !isCustom;
+                if (isCustom) {
+                    el.classList.remove('bg-slate-900/50');
+                    el.classList.add('bg-slate-900', 'border-indigo-500/50');
+                } else {
+                    el.classList.add('bg-slate-900/50');
+                    el.classList.remove('bg-slate-900', 'border-indigo-500/50');
+                }
+            });
+            if (!isCustom) handleModelChange();
+            else recalculate();
+        }
+
+        function toggleRouting() {
+            const enabled = document.getElementById('routingToggle').checked;
+            const panel = document.getElementById('routingPanel');
+            const badge = document.getElementById('routingBadge');
+            if (enabled) {
+                panel.classList.remove('hidden');
+                badge.classList.remove('hidden');
+            } else {
+                panel.classList.add('hidden');
+                badge.classList.add('hidden');
+            }
+            recalculate();
+        }
+
+        function syncRoutingSlider() {
+            const ecoPct = parseInt(document.getElementById('routingSlider').value, 10);
+            document.getElementById('routingPctLabel').textContent = `${ecoPct}%`;
+            document.getElementById('primaryPctLabel').textContent = `${100 - ecoPct}%`;
+            recalculate();
+        }
+
+        function setTrafficMode(mode) {
+            trafficMode = mode;
+            const mauBtn = document.getElementById('modeMauBtn');
+            const directBtn = document.getElementById('modeDirectBtn');
+            const mauControls = document.getElementById('mauControls');
+            const directControls = document.getElementById('directControls');
+
+            if (mode === 'mau') {
+                mauBtn.className = 'px-2.5 py-1 text-xs font-medium rounded-md bg-indigo-600 text-white transition';
+                directBtn.className = 'px-2.5 py-1 text-xs font-medium rounded-md text-slate-400 hover:text-white transition';
+                mauControls.classList.remove('hidden');
+                directControls.classList.add('hidden');
+            } else {
+                directBtn.className = 'px-2.5 py-1 text-xs font-medium rounded-md bg-indigo-600 text-white transition';
+                mauBtn.className = 'px-2.5 py-1 text-xs font-medium rounded-md text-slate-400 hover:text-white transition';
+                directControls.classList.remove('hidden');
+                mauControls.classList.add('hidden');
+            }
+            recalculate();
+        }
+
+        function toggleWordHelper() {
+            document.getElementById('wordHelperPanel').classList.toggle('hidden');
+        }
+
+        function convertWordsToTokens() {
+            const words = parseFloat(document.getElementById('wordCountInput').value) || 0;
+            lastConvertedTokens = Math.round(words * 1.33);
+            document.getElementById('convertedTokensDisplay').textContent = `${lastConvertedTokens.toLocaleString()} tokens`;
+        }
+
+        function applyConvertedTokens(target) {
+            if (lastConvertedTokens <= 0) return;
+            if (target === 'sysTokens') setFieldAndSlider('sysTokensInput', 'sysTokensSlider', lastConvertedTokens);
+            if (target === 'userTokens') setFieldAndSlider('userTokensInput', 'userTokensSlider', lastConvertedTokens);
+            if (target === 'outTokens') setFieldAndSlider('outTokensInput', 'outTokensSlider', lastConvertedTokens);
+            recalculate();
+            showToast(`Applied ${lastConvertedTokens.toLocaleString()} tokens`);
+        }
+
+        // =========================================================================
+        // 4. CORE CALCULATION ENGINE
+        // =========================================================================
+        function computeCostForRates(rates, billableCalls, tokens) {
+            // Uncached input = user prompt + uncached portion of system/RAG context
+            const cachedInputTokens = tokens.sys * (tokens.cacheHit / 100);
+            const uncachedInputTokens = (tokens.sys - cachedInputTokens) + tokens.user;
+
+            const costUncached = (uncachedInputTokens / 1e6) * rates.input * billableCalls;
+            const costCached   = (cachedInputTokens / 1e6) * rates.cached * billableCalls;
+            const costOutput   = (tokens.out / 1e6) * rates.output * billableCalls;
+            const costThinking = (tokens.think / 1e6) * rates.output * billableCalls;
+
+            return {
+                uncached: costUncached,
+                cached: costCached,
+                output: costOutput,
+                thinking: costThinking,
+                total: costUncached + costCached + costOutput + costThinking
+            };
+        }
+
+        function recalculate() {
+            // 1. Gather Volume Metrics
+            let baseUserActions = 0;
+            if (trafficMode === 'mau') {
+                const mau = Math.max(0, parseFloat(document.getElementById('mauInput').value) || 0);
+                const reqPerUser = Math.max(0, parseFloat(document.getElementById('reqPerUserInput').value) || 0);
+                baseUserActions = mau * reqPerUser;
+            } else {
+                baseUserActions = Math.max(0, parseFloat(document.getElementById('directCallsInput').value) || 0);
+            }
+
+            const agentMultiplier = parseFloat(document.getElementById('agentMultiplierSlider').value) || 1;
+            const retryPct = parseFloat(document.getElementById('retryBufferSlider').value) || 0;
+            const billableCalls = baseUserActions * agentMultiplier * (1 + retryPct / 100);
+
+            // 2. Gather Token Payload Metrics
+            const tokens = {
+                sys: Math.max(0, parseFloat(document.getElementById('sysTokensInput').value) || 0),
+                cacheHit: parseFloat(document.getElementById('cacheHitSlider').value) || 0,
+                user: Math.max(0, parseFloat(document.getElementById('userTokensInput').value) || 0),
+                out: Math.max(0, parseFloat(document.getElementById('outTokensInput').value) || 0),
+                think: Math.max(0, parseFloat(document.getElementById('thinkTokensInput').value) || 0)
+            };
+
+            const totalTokensPerCall = tokens.sys + tokens.user + tokens.out + tokens.think;
+            const totalMonthlyTokens = totalTokensPerCall * billableCalls;
+
+            // 3. Gather Primary Rates
+            const primaryRates = {
+                input: Math.max(0, parseFloat(document.getElementById('rateInput').value) || 0),
+                cached: Math.max(0, parseFloat(document.getElementById('rateCached').value) || 0),
+                output: Math.max(0, parseFloat(document.getElementById('rateOutput').value) || 0)
+            };
+
+            // 4. Calculate Spend (With Optional Hybrid Routing)
+            const routingEnabled = document.getElementById('routingToggle').checked;
+            let finalBreakdown;
+            const purePrimaryBreakdown = computeCostForRates(primaryRates, billableCalls, tokens);
+
+            if (routingEnabled) {
+                const ecoPct = (parseFloat(document.getElementById('routingSlider').value) || 0) / 100;
+                const priPct = 1 - ecoPct;
+                const ecoModelKey = document.getElementById('routingModelSelect').value;
+                const ecoRates = MODELS[ecoModelKey];
+
+                const priCost = computeCostForRates(primaryRates, billableCalls * priPct, tokens);
+                const ecoCost = computeCostForRates(ecoRates, billableCalls * ecoPct, tokens);
+
+                finalBreakdown = {
+                    uncached: priCost.uncached + ecoCost.uncached,
+                    cached: priCost.cached + ecoCost.cached,
+                    output: priCost.output + ecoCost.output,
+                    thinking: priCost.thinking + ecoCost.thinking,
+                    total: priCost.total + ecoCost.total
+                };
+
+                const savings = purePrimaryBreakdown.total - finalBreakdown.total;
+                const savingsTag = document.getElementById('monthlySavingsTag');
+                if (savings > 0.01) {
+                    savingsTag.textContent = `Saves ${formatCurrency(savings)}/mo`;
+                    savingsTag.classList.remove('hidden');
+                } else {
+                    savingsTag.classList.add('hidden');
+                }
+            } else {
+                finalBreakdown = purePrimaryBreakdown;
+                document.getElementById('monthlySavingsTag').classList.add('hidden');
+            }
+
+            // 5. Update KPI Cards
+            const monthlyCost = finalBreakdown.total;
+            const dailyCost = monthlyCost / 30.4375;
+            const annualCost = monthlyCost * 12;
+            const perActionCost = baseUserActions > 0 ? (monthlyCost / baseUserActions) : 0;
+
+            document.getElementById('monthlyCostDisplay').textContent = formatCurrency(monthlyCost);
+            document.getElementById('dailyCostDisplay').textContent = formatCurrency(dailyCost);
+            document.getElementById('annualCostDisplay').textContent = formatCurrency(annualCost, annualCost >= 1000 ? 0 : 2);
+            document.getElementById('perActionCostDisplay').textContent = perActionCost < 0.01 && perActionCost > 0
+                ? `$${perActionCost.toFixed(5)}`
+                : `$${perActionCost.toFixed(4)}`;
+
+            document.getElementById('totalCallsDisplay').textContent = formatCompactNumber(billableCalls);
+            document.getElementById('totalTokensDisplay').textContent = formatCompactNumber(totalMonthlyTokens);
+
+            // 6. Update Stacked Breakdown Bar & Legend
+            const safeTotal = monthlyCost > 0 ? monthlyCost : 1;
+            const pctU = (finalBreakdown.uncached / safeTotal) * 100;
+            const pctC = (finalBreakdown.cached / safeTotal) * 100;
+            const pctO = (finalBreakdown.output / safeTotal) * 100;
+            const pctT = (finalBreakdown.thinking / safeTotal) * 100;
+
+            document.getElementById('barUncached').style.width = `${monthlyCost > 0 ? pctU : 25}%`;
+            document.getElementById('barCached').style.width = `${monthlyCost > 0 ? pctC : 25}%`;
+            document.getElementById('barOutput').style.width = `${monthlyCost > 0 ? pctO : 25}%`;
+            document.getElementById('barThinking').style.width = `${monthlyCost > 0 ? pctT : 25}%`;
+
+            document.getElementById('pctUncached').textContent = `(${pctU.toFixed(0)}%)`;
+            document.getElementById('pctCached').textContent = `(${pctC.toFixed(0)}%)`;
+            document.getElementById('pctOutput').textContent = `(${pctO.toFixed(0)}%)`;
+            document.getElementById('pctThinking').textContent = `(${pctT.toFixed(0)}%)`;
+
+            document.getElementById('costUncached').textContent = formatCurrency(finalBreakdown.uncached);
+            document.getElementById('costCached').textContent = formatCurrency(finalBreakdown.cached);
+            document.getElementById('costOutput').textContent = formatCurrency(finalBreakdown.output);
+            document.getElementById('costThinking').textContent = formatCurrency(finalBreakdown.thinking);
+
+            // 7. Update Model Benchmark Comparison List
+            renderModelComparison(billableCalls, tokens);
+        }
+
+        function renderModelComparison(billableCalls, tokens) {
+            const container = document.getElementById('comparisonList');
+            const selectedModelKey = document.getElementById('modelSelect').value;
+            const isCustom = document.getElementById('customPricingToggle').checked;
+
+            const results = Object.entries(MODELS).map(([key, model]) => {
+                const costObj = computeCostForRates(model, billableCalls, tokens);
+                return { key, ...model, monthlyCost: costObj.total };
+            }).sort((a, b) => a.monthlyCost - b.monthlyCost);
+
+            const maxCost = Math.max(...results.map(r => r.monthlyCost), 0.01);
+
+            container.innerHTML = results.map(item => {
+                const isSelected = !isCustom && item.key === selectedModelKey;
+                const barWidth = Math.max(2, (item.monthlyCost / maxCost) * 100);
+                
+                let tierColor = 'text-emerald-400';
+                let barColor = 'bg-emerald-500/70';
+                if (item.tier === 'Balanced') { tierColor = 'text-indigo-400'; barColor = 'bg-indigo-500/80'; }
+                if (item.tier === 'Frontier') { tierColor = 'text-purple-400'; barColor = 'bg-purple-500/80'; }
+
+                return `
+                    <div onclick="selectModelFromComparison('${item.key}')" class="cursor-pointer p-2 rounded-lg border transition ${isSelected ? 'bg-indigo-500/10 border-indigo-500/40' : 'bg-slate-950/60 border-slate-800/70 hover:border-slate-700'}">
+                        <div class="flex items-center justify-between text-xs mb-1">
+                            <div class="flex items-center gap-1.5">
+                                <span class="font-medium ${isSelected ? 'text-white' : 'text-slate-300'}">${item.name}</span>
+                                <span class="text-[10px] font-mono ${tierColor}">[${item.tier}]</span>
+                            </div>
+                            <span class="font-mono font-semibold ${isSelected ? 'text-indigo-300' : 'text-slate-200'}">${formatCurrency(item.monthlyCost)}</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
+                            <div style="width: ${barWidth}%" class="h-full ${barColor} rounded-full transition-all duration-300"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function selectModelFromComparison(key) {
+            const customToggle = document.getElementById('customPricingToggle');
+            if (customToggle.checked) {
+                customToggle.checked = false;
+                toggleCustomPricing();
+            }
+            document.getElementById('modelSelect').value = key;
+            handleModelChange();
+        }
+
+        // =========================================================================
+        // 5. FORMATTING & CLIPBOARD EXPORT UTILITIES
+        // =========================================================================
+        function formatCurrency(val, decimals = 2) {
+            if (val >= 1000000) {
+                return '$' + (val / 1000000).toFixed(2) + 'M';
+            }
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD',
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            }).format(val);
+        }
+
+        function formatCompactNumber(num) {
+            if (num >= 1e9) return (num / 1e9).toFixed(2) + 'B';
+            if (num >= 1e6) return (num / 1e6).toFixed(2) + 'M';
+            if (num >= 1e3) return (num / 1e3).toFixed(1) + 'K';
+            return Math.round(num).toLocaleString();
+        }
+
+        function copyEstimate() {
+            const isCustom = document.getElementById('customPricingToggle').checked;
+            const modelName = isCustom
+                ? `Custom Model ($${document.getElementById('rateInput').value} In / $${document.getElementById('rateOutput').value} Out)`
+                : MODELS[document.getElementById('modelSelect').value].name;
+
+            const monthly = document.getElementById('monthlyCostDisplay').textContent;
+            const daily = document.getElementById('dailyCostDisplay').textContent;
+            const annual = document.getElementById('annualCostDisplay').textContent;
+            const perAction = document.getElementById('perActionCostDisplay').textContent;
+            const calls = document.getElementById('totalCallsDisplay').textContent;
+            const tokens = document.getElementById('totalTokensDisplay').textContent;
+
+            const routingEnabled = document.getElementById('routingToggle').checked;
+            const routingText = routingEnabled
+                ? `Hybrid Routing: ${document.getElementById('routingPctLabel').textContent} routed to ${MODELS[document.getElementById('routingModelSelect').value].name}`
+                : 'Routing: 100% Primary Model';
+
+            const summary = [
+                `=== AI Infrastructure Cost Estimate ===`,
+                `Primary Model: ${modelName}`,
+                routingText,
+                `Billable Calls: ${calls}/mo | Total Volume: ${tokens} tokens/mo`,
+                `Payload/Call: ${document.getElementById('sysTokensInput').value} sys (${document.getElementById('cacheHitVal').textContent}% cached), ${document.getElementById('userTokensInput').value} user, ${document.getElementById('outTokensInput').value} out, ${document.getElementById('thinkTokensInput').value} thinking`,
+                `---------------------------------------`,
+                `Cost per User Action: ${perAction}`,
+                `Daily Run Rate:       ${daily}`,
+                `Monthly Estimate:     ${monthly}`,
+                `Annual Projection:    ${annual}`
+            ].join('\n');
+
+            // Reliable iFrame-safe clipboard copy
+            const textarea = document.createElement('textarea');
+            textarea.value = summary;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Estimate summary copied to clipboard!');
+            } catch (err) {
+                showToast('Unable to copy automatically.');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2800);
+        }
+
+        // Initialize Icons and Default Preset on Load
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            applyPreset('rag');
+        });
+    </script>
+</body>
+</html>
